@@ -1,19 +1,14 @@
 # LAB | AWS Route 53: Fail Over Before Customers Notice
 
+**In short:** a web address points to one server, so when that server breaks the address breaks too. You make Route 53 watch the server and switch the address to a standby server by itself.
+
+| You start with | You finish with |
+|----------------|-----------------|
+| two servers (primary and standby) and a name that only knows the primary | a health check and two failover records that switch on their own, your measured failover time, and a clean teardown |
+
 ## The situation
 
-```text
-RUNBOOK RB-09   Failover drill for app.<your domain>
-Owner    : on-call engineer (you)
-Trigger  : 03:12 on a Sunday, the primary server's disk filled up
-Impact   : every link in every printed brochure returned an error until 07:40
-Goal     : the name answers with the standby by itself, nobody wakes up
-Drill    : stop the primary on purpose and ask Route 53 itself what it answers
-```
-
-The Clippy short links all use one name, `app.<your domain>`, and that name points to one server. You will make the name smart: Route 53 **watches** the primary with a health check, and when the check fails it starts answering with the **standby** server's address instead.
-
-This runbook is a drill. Each step has an action and a check, and a number to write down, because at the end you compute the real worst case from your own measurements.
+At 03:12 on a Sunday the primary server's disk filled up, and every Clippy link was broken until someone woke up at 07:40. All links use one name, `app.<your domain>`. You set up failover so the name switches to the standby automatically, then you stop the primary on purpose and **measure** how long the switch really takes. You do not need to own a domain.
 
 > **Your mission**
 > - Create a public hosted zone and two failover records (primary and secondary) with a short TTL
