@@ -44,6 +44,19 @@ At 03:12 on a Sunday the primary server's disk filled up, and every Clippy link 
 
 <p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
 
+## Words you will meet
+
+| Word | In plain words |
+|------|----------------|
+| **DNS record** | one line of the phone book: "this name points to this address" (an `A` record points to an IPv4 address) |
+| **hosted zone** | the collection of records Route 53 holds for one domain |
+| **TTL** | how many seconds a resolver may remember an answer before asking again |
+| **health check** | Route 53 requests a URL from many places, every few seconds, to see if the server is alive |
+| **failover** | when the health check fails, the name answers with the standby's address instead of the primary's |
+| **Elastic IP** | a fixed public address you keep, even if the server stops |
+
+<p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
+
 ## Step 0 - Prepare
 
 1. **Fork** this repository, clone it, and launch the two servers:
@@ -71,6 +84,18 @@ aws route53 create-hosted-zone --name lab-<handle>-<account>.clippylab.net --cal
 
 2. Create a **health check** on the primary's Elastic IP: type HTTP, port 80, path `/healthz`, **request interval 10 seconds**, **failure threshold 2**. Tag it `lab = aws-route53-failover` and `student = <handle>` (use `aws route53 change-tags-for-resource --resource-type healthcheck`). Wait until `aws route53 get-health-check-status` says `Success`.
 
+<details>
+<summary>Show the CLI command for the health check</summary>
+
+```bash
+aws route53 create-health-check --caller-reference hc-$(date +%s) \
+  --health-check-config 'IPAddress=<primary IP>,Port=80,Type=HTTP,ResourcePath=/healthz,RequestInterval=10,FailureThreshold=2'
+```
+
+It prints an `Id`. The status command is `aws route53 get-health-check-status --health-check-id <Id>`.
+
+</details>
+
 > [!NOTE]
 > **Think** Route 53 checks from many places around the world, not from one. Why is that better than one checker, and what does it mean for the security group of the primary?
 
@@ -84,6 +109,24 @@ Create two `A` records for `app.<zone>` in one change batch (a JSON file):
 |---------------|----------|-------|-----|--------------|
 | `primary` | `PRIMARY` | the primary's Elastic IP | **30** | yours |
 | `secondary` | `SECONDARY` | the secondary's Elastic IP | **30** | none |
+
+<details>
+<summary>Show the shape of the change batch</summary>
+
+Save as `records.json` (fill in the zone name, the two addresses and the health check `Id`), then run `aws route53 change-resource-record-sets --hosted-zone-id <zone id> --change-batch file://records.json`:
+
+```json
+{ "Changes": [
+  { "Action": "CREATE", "ResourceRecordSet": {
+      "Name": "app.<zone>", "Type": "A", "SetIdentifier": "primary", "Failover": "PRIMARY",
+      "TTL": 30, "ResourceRecords": [ { "Value": "<primary IP>" } ], "HealthCheckId": "<health check Id>" } },
+  { "Action": "CREATE", "ResourceRecordSet": {
+      "Name": "app.<zone>", "Type": "A", "SetIdentifier": "secondary", "Failover": "SECONDARY",
+      "TTL": 30, "ResourceRecords": [ { "Value": "<secondary IP>" } ] } }
+] }
+```
+
+</details>
 
 Ask Route 53 what it answers, as a resolver would:
 
