@@ -59,13 +59,20 @@ At 03:12 on a Sunday the primary server's disk filled up, and every Clippy link 
 
 ## Step 0 - Prepare
 
-1. **Fork** this repository, clone it, and launch the two servers:
+1. **Check your Region.** The servers are created in the Region your AWS CLI uses, and teardown looks in the same one. Run `aws configure get region`: it should print `us-east-1`. If it prints something else (or nothing), run `aws configure set region us-east-1` first. (Route 53 itself is global: only the two servers live in a Region.)
+2. **Fork** this repository, clone it, and launch the two servers:
 
 ```bash
 ./setup.sh
 ```
 
 You get a **primary** and a **secondary** Clippy server, each with an **Elastic IP** (so a stop and start does not change its address), your **handle** (your IAM user name, shortened: everyone on the course shares one AWS account, so every name and tag carries it) and the exact name your hosted zone must have. Never touch a resource that carries someone else's handle. The `version` field of `http://<ip>/healthz` says which server answered. Wait two minutes for Clippy to install.
+
+Keep the output of `setup.sh` open or copy it: it holds the two addresses and the zone name you will need in every step. Print your handle into a variable too, so you can paste commands as they are:
+
+```bash
+H=$(bash .lab/handle.sh); echo $H
+```
 
 > [!NOTE]
 > **Think** Why does the standby run all the time, costing money, instead of being started when the primary fails? What would a cold standby cost you in failover time?
@@ -81,6 +88,8 @@ You get a **primary** and a **secondary** Clippy server, each with an **Elastic 
 ```bash
 aws route53 create-hosted-zone --name lab-<handle>-<account>.clippylab.net --caller-reference lab-$(date +%s)
 ```
+
+   (Console: **Route 53 > Hosted zones > Create hosted zone**, type **Public hosted zone**. Copy the **Hosted zone ID** shown on the zone's page, you need it as `<zone id>` below. From the CLI: `aws route53 list-hosted-zones --query "HostedZones[?contains(Name,'$H')].[Id,Name]" --output text`; the id is the part after `/hostedzone/`.)
 
 2. Create a **health check** on the primary's Elastic IP: type HTTP, port 80, path `/healthz`, **request interval 10 seconds**, **failure threshold 2**. Tag it `lab = aws-route53-failover` and `student = <handle>` (use `aws route53 change-tags-for-resource --resource-type healthcheck`). Wait until `aws route53 get-health-check-status` says `Success`.
 
@@ -128,6 +137,8 @@ Save as `records.json` (fill in the zone name, the two addresses and the health 
 
 </details>
 
+Console: open your hosted zone and **Create record > Switch to wizard > Failover** shows the same two fields. The CLI route is the one the checker reads, so use it for the final result.
+
 Ask Route 53 what it answers, as a resolver would:
 
 ```bash
@@ -149,7 +160,14 @@ In one terminal, ask Route 53 every five seconds what it answers:
 while true; do date +%T; aws route53 test-dns-answer --hosted-zone-id <zone id> --record-name app.<zone> --record-type A --query 'RecordData[0]' --output text; sleep 5; done
 ```
 
-In another, **stop the primary server** (console or `aws ec2 stop-instances`). Watch the first terminal. Write down how many seconds passed until the answer changed to the secondary's address. Then **start the primary again** and watch the answer return.
+Keep that loop running and open **a second terminal** (so the first keeps printing). In it, **stop the primary server**: in the console go to **EC2 > Instances**, tick the instance named `clippy-primary-<handle>`, then **Instance state > Stop instance**. Or from the CLI:
+
+```bash
+PID=$(aws ec2 describe-instances --filters Name=tag:student,Values=$H Name=tag:Role,Values=primary Name=instance-state-name,Values=running --query 'Reservations[].Instances[].InstanceId' --output text)
+aws ec2 stop-instances --instance-ids $PID
+```
+
+Go back to the first terminal and watch. Start the clock when you press Enter on the stop command. Write down how many seconds passed until the answer changed to the secondary's address. Then **start the primary again** (`aws ec2 start-instances --instance-ids $PID`, or **Instance state > Start instance**) and watch the answer return. The primary keeps its Elastic IP, so nothing else needs fixing.
 
 Look at the health check status while it fails and while it recovers:
 
