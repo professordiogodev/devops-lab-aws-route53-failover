@@ -110,7 +110,7 @@ Save as `records.json` (fill in the zone name, the two addresses and the health 
 
 </details>
 
-Console: open your hosted zone and **Create record > Switch to wizard > Failover** shows the same two fields. The CLI route is the one the checker reads, so use it for the final result.
+Console: open your hosted zone, click **Create record**, then **Switch to wizard** (the default is *quick create*, which has no routing policies), choose **Failover** and **Next**. When you create the hosted zone in the console, leave **Tier** on **Standard**. The CLI route is the one the checker reads, so use it for the final result.
 
 Ask Route 53 what it answers, as a resolver would:
 
