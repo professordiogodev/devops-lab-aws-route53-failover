@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Launches the two servers (primary and secondary) with fixed Elastic IPs. Run once: ./setup.sh
 set -u
+if [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ]; then echo "Run this without sudo: ./setup.sh (with sudo, the files it creates belong to root)." >&2; exit 1; fi
 cd "$(dirname "$0")"
 STUDENT=$(bash .lab/handle.sh) || exit 1
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text 2>/dev/null) || { echo "No working AWS credentials." >&2; exit 1; }

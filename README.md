@@ -66,6 +66,8 @@ At 03:12 on a Sunday the primary server's disk filled up, and every Clippy link 
 ./setup.sh
 ```
 
+Run it **without** `sudo`.
+
 You get a **primary** and a **secondary** Clippy server, each with an **Elastic IP** (so a stop and start does not change its address), your **handle** (your IAM user name, shortened: everyone on the course shares one AWS account, so every name and tag carries it) and the exact name your hosted zone must have. Never touch a resource that carries someone else's handle. The `version` field of `http://<ip>/healthz` says which server answered. Wait two minutes for Clippy to install.
 
 Keep the output of `setup.sh` open or copy it: it holds the two addresses and the zone name you will need in every step. Print your handle into a variable too, so you can paste commands as they are:
