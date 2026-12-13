@@ -6,6 +6,9 @@
 | **Cost** | a few cents (two small servers, a hosted zone deleted the same day, two health checks) |
 | **You need** | An AWS administrator user (the IAM lab), the AWS CLI v2 configured for it, Python 3 and a terminal, curl |
 
+> [!TIP]
+> **Read this the day before:** [`before.pdf`](before.pdf) is one page with the problem, the steps, the key ideas and the traps of this lab. It takes five minutes.
+
 ## How this lab works
 
 1. **Fork** this repository to your own GitHub account (button at the top right).
@@ -28,7 +31,7 @@
 
 ## 🎬 The situation
 
-<p align="center"><img src="assets/gifs/situation.gif?v=35dc4969" width="300" alt="The health check marks the primary unhealthy and DNS starts answering with the secondary"></p>
+<p align="center"><img src="assets/gifs/situation.gif?v=a7ac927e" width="300" alt="The health check marks the primary unhealthy and DNS starts answering with the secondary"></p>
 
 At 03:12 on a Sunday the primary server's disk filled up, and every Clippy link was broken until someone woke up at 07:40. All links use one name, `app.<your domain>`. You set up failover so the name switches to the standby automatically, then you stop the primary on purpose and **measure** how long the switch really takes. You do not need to own a domain.
 
